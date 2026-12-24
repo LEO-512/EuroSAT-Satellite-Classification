@@ -1,10 +1,23 @@
-EuroSAT Satellite Land-Use Classification & On-Orbit Quantization BenchmarkA compact, end-to-end computer vision and edge-AI experiment built for AI-in-Space / on-orbit computing preparation (STAR.VISION 2027 Winter Internship). This project fine-tunes a lightweight MobileNetV3-Small model on the EuroSAT Sentinel-2 satellite imagery dataset across 10 land-use classes and benchmarks post-training dynamic INT8 quantization against the FP32 baseline under simulated CPU/edge constraints.Project OverviewIn orbital and edge computing environments, models face strict storage, power, and latency budgets. Rather than assuming quantization always improves runtime performance, this repository measures both:Model Footprint (MB) — How much smaller the checkpoint becomes for uplink/on-board storage.Average CPU Latency (ms/img) — How inference speed behaves on a CPU without specialized INT8 hardware acceleration.Benchmark Results (CPU)Model VariantCheckpoint SizeAvg CPU LatencySize ReductionLatency ChangeFP32 (Baseline)5.96 MB15.08 ms/img——Dynamic INT8 (torch.quantization.quantize_dynamic)4.24 MB17.55 ms/img-28.8%-16.4% (slower)Test Accuracy: _[Add your exact test accuracy % here after running Cell 5]_Key TakeawayDynamic INT8 quantization successfully shrank the checkpoint by 28.8% (from 5.96 MB to 4.24 MB), which helps under tight memory/transmission limits. However, on this CPU environment, average inference latency increased from 15.08 ms/img to 17.55 ms/img (-16.4% speed change). This demonstrates why on-orbit and edge AI deployments must profile quantized models directly on target hardware rather than assuming smaller weights automatically mean faster inference.PyTorch Quantization Deprecation & Migration NotesDuring the benchmark run, PyTorch emitted the following migration notices regarding legacy quantization APIs:Eager Mode Quantization: torch.ao.quantization.quantize and torch.ao.quantization.quantize_dynamic are deprecated — migrate to the torchao eager mode quantize_ API.FX Graph Mode Quantization: prepare_fx and convert_fx should migrate to the torchao PT2E API (prepare_pt2e, convert_pt2e — see pytorch/ao#2259).Quantized Tensors: Creation functions producing torch.quint8, torch.qint8, and torch.qint32 are slated for removal in a future PyTorch release (see pytorch/pytorch#184982).Dataset & ModelDataset: EuroSAT (Sentinel-2 RGB satellite/aerial images, 10 classes: AnnualCrop, Forest, HerbaceousVegetation, Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake).Backbone: Pretrained torchvision.models.mobilenet_v3_small fine-tuned with a 10-class linear head.Input Resolution: 128 x 128 RGB images with standard ImageNet normalization.Split: 80% Train / 20% Test.Repository Structure.
-├── satellite_classifier.ipynb      # EuroSAT loading, MobileNetV3-Small training, evaluation & FP32 export
-├── eurosat_mobilenetv3_fp32.pth    # Saved FP32 baseline checkpoint (optional / gitignored)
-├── eurosat_mobilenetv3_int8.pth    # Saved Dynamic INT8 checkpoint (optional / gitignored)
-└── README.md                       # Project documentation, benchmarks, and migration notes
-How to RunClone the repository:git clone https://github.com/LEO-512/<your-repo-name>.git
-cd <your-repo-name>
-Install dependencies:pip install torch torchvision matplotlib scikit-learn numpy
-Run the notebook:
-Open satellite_classifier.ipynb in Jupyter Notebook or Google Colab and run the cells sequentially to download EuroSAT, train the FP32 model, evaluate metrics, and execute the CPU quantization benchmark.Future ImprovementsMigrate the quantization benchmark from legacy torch.quantization.quantize_dynamic to torchao.Export to ONNX / TensorRT to evaluate hardware-accelerated INT8 latency.Experiment with full 13-band Sentinel-2 multispectral inputs for richer remote-sensing classification.AuthorLareb Zahra MalikB.S. Computer Science, Capital University of Science and Technology (CUST)GitHub · LinkedIn
+# EuroSAT Satellite Land-Use Classification & On-Orbit Quantization Benchmark
+
+Combined experiment for **STAR.VISION 2027 Winter Internship** prep: fine-tuning a lightweight **MobileNetV3-Small** model on **EuroSAT** (RGB satellite/aerial land-use imagery) and benchmarking post-training dynamic **INT8** quantization on CPU.
+
+## Benchmark Results (CPU)
+
+| Variant | Checkpoint Size | Avg Latency (CPU) | Size Delta | Latency Delta |
+| :--- | :---: | :---: | :---: | :---: |
+| FP32 (Baseline) | 5.96 MB | 15.08 ms/img | — | — |
+| Dynamic INT8 (`torch.quantization.quantize_dynamic`) | 4.24 MB | 17.55 ms/img | -28.8% | -16.4% (slower) |
+
+## Key Takeaway & Migration Notes
+Dynamic INT8 reduced checkpoint size by **28.8%**, but on this CPU setup average latency increased from **15.08 ms/img** to **17.55 ms/img** (a **-16.4%** change in speed), showing why edge/on-orbit quantization must be profiled on target hardware rather than assumed faster.
+
+PyTorch emitted deprecation/migration notices during this run:
+- Eager-mode quantization APIs (`torch.ao.quantization.quantize`, `torch.ao.quantization.quantize_dynamic`) should migrate toward `torchao` eager `quantize_`.
+- FX graph-mode quantization (`prepare_fx` / `convert_fx`) should migrate toward `torchao` PT2E (`prepare_pt2e` / `convert_pt2e`, see `pytorch/ao#2259`).
+- Quantized tensor creation helpers producing `torch.quint8`, `torch.qint8`, and `torch.qint32` are slated for removal in a future PyTorch release (see PyTorch issue `#184982`).
+
+## Project Structure
+- `satellite_classifier.ipynb` — Dataset loading, MobileNetV3-Small training/evaluation, and FP32 checkpoint export.
+- `edge_quantization_benchmark.py` (or notebook cells) — Dynamic INT8 quantization, file-size check, and latency timing.
+- `README.md` — Summary, metrics, and migration notes.
